@@ -2125,6 +2125,17 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
   /* =====================================================================
      Réglages
      ===================================================================== */
+  var AGUERRI_DEF = [
+    { id: "endurci", nom: "Endurci·e", desc: "+2 Vigueur maximum.", type: "stat", stat: "vigMax", n: 2, max: 2 },
+    { id: "esprit", nom: "Esprit affûté", desc: "+1 Mana maximum.", type: "stat", stat: "manMax", n: 1, max: 2 },
+    { id: "dos", nom: "Dos solide", desc: "+3 de capacité de port.", type: "stat", stat: "cp", n: 3, max: 1 },
+    { id: "souffle", nom: "Second souffle", desc: "Une fois par combat, reprends ton souffle sans perdre ton tour : +1d4+1 Vigueur.", type: "tech", tech: "souffle", max: 1 },
+    { id: "oeil", nom: "Œil exercé", desc: "Une fois par combat, Observer réussit à coup sûr.", type: "tech", tech: "oeil", max: 1 },
+    { id: "riposte", nom: "Riposte", desc: "+1 pour esquiver les coups lourds.", type: "tech", tech: "riposte", max: 1 },
+    { id: "grace", nom: "Coup de grâce", desc: "+2 dégâts contre un ennemi tombé sous la moitié de sa Vigueur.", type: "tech", tech: "grace", max: 1 },
+    { id: "loup", nom: "Pas de loup", desc: "+2 pour fuir un combat.", type: "tech", tech: "loup", max: 1 },
+    { id: "recueil", nom: "Recueillement", desc: "Après chaque victoire, +1 Mana.", type: "tech", tech: "recueil", max: 1 }
+  ];
   function viewReglages() {
     if (!D.reglages) D.reglages = clone(DEFAULT_REGLAGES);
     var r = D.reglages;
@@ -2183,6 +2194,34 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
     t2.appendChild(tb2);
     b.appendChild(h("div", { class: "tbl-wrap" }, t2));
     b.appendChild(h("div", null, h("button", { class: "btn small", onclick: function () { r.occupations.push({ nom: "", fav: [], arme: "", degats: "1d6", attaque: "for", armure: 0, parade: 0 }); rerender(); } }, "+ occupation")));
+    b.appendChild(h("div", { class: "sec-h" }, h("h3", { text: "Aguerrissement" })));
+    b.appendChild(h("span", { class: "hint", text: "Chaque créature nouvelle vaincue (pour ce personnage) rapporte 1 point ; tous les N points, le joueur choisit une leçon parmi trois tirées au sort dans cette liste. Les créatures déjà vaincues ne rapportent rien : pas de farm possible." }));
+    b.appendChild(h("div", { class: "row" },
+      h("label", { class: "f inline" }, h("input", { type: "checkbox", checked: r.aguerriOff !== true, onchange: function (e) { r.aguerriOff = !e.target.checked; rerender(); } }), "Activé"),
+      h("label", { class: "f inline" }, "Une leçon tous les", h("input", { type: "number", min: 1, value: r.aguerriPas || 3, style: "width:64px", oninput: function (e) { r.aguerriPas = Math.max(1, +e.target.value || 3); touch(); } }), "points")));
+    if (!r.aguerri || !r.aguerri.length) {
+      b.appendChild(h("p", { class: "hint", text: "Le jeu utilise la liste par défaut : " + AGUERRI_DEF.map(function (x) { return x.nom; }).join(", ") + "." }));
+      b.appendChild(h("div", null, h("button", { class: "btn small", onclick: function () { r.aguerri = JSON.parse(JSON.stringify(AGUERRI_DEF)); rerender(); } }, "Personnaliser la liste")));
+    } else {
+      var TECHS = [["souffle", "Second souffle (soin 1d4+1 une fois par combat)"], ["oeil", "Œil exercé (Observer réussi une fois par combat)"], ["riposte", "Riposte (+1 esquive contre les coups lourds)"], ["grace", "Coup de grâce (+2 dégâts sous la moitié)"], ["loup", "Pas de loup (+2 pour fuir)"], ["recueil", "Recueillement (+1 Mana après une victoire)"]];
+      var ta = h("table", { class: "mini" }, h("thead", null, h("tr", null, ["Nom", "Description pour le joueur", "Effet", "Valeur", "Max", ""].map(function (x) { return h("th", { text: x }); }))));
+      var tb = h("tbody");
+      r.aguerri.forEach(function (x, i) {
+        if (!x.id) x.id = uid("ag");
+        var eff = x.type === "tech" ? "t:" + (x.tech || "") : "s:" + (x.stat || "vigMax");
+        tb.appendChild(h("tr", null,
+          h("td", null, h("input", { type: "text", value: x.nom || "", oninput: function (e) { x.nom = e.target.value; touch(); } })),
+          h("td", null, h("textarea", { value: x.desc || "", oninput: function (e) { x.desc = e.target.value; touch(); } })),
+          h("td", null, selectEl([["s:vigMax", "+ Vigueur maximum"], ["s:manMax", "+ Mana maximum"], ["s:cp", "+ capacité de port"], ["s:for", "+ Force"], ["s:hab", "+ Habileté"], ["s:sag", "+ Sagesse"], ["s:cha", "+ Chance"]].concat(TECHS.map(function (t) { return ["t:" + t[0], t[1]]; })), eff, function (v) { if (v.indexOf("t:") === 0) { x.type = "tech"; x.tech = v.slice(2); delete x.stat; } else { x.type = "stat"; x.stat = v.slice(2); delete x.tech; } rerender(); })),
+          h("td", null, x.type === "tech" ? h("span", { class: "hint", text: "—" }) : h("input", { type: "number", value: x.n || 1, style: "width:4em", oninput: function (e) { x.n = +e.target.value || 0; touch(); } })),
+          h("td", null, h("input", { type: "number", min: 1, value: x.max || 1, style: "width:4em", title: "Nombre de fois qu'on peut la choisir", oninput: function (e) { x.max = Math.max(1, +e.target.value || 1); touch(); } })),
+          h("td", null, h("button", { class: "btn small danger", onclick: function () { r.aguerri.splice(i, 1); rerender(); } }, "Retirer"))));
+      });
+      ta.appendChild(tb); b.appendChild(ta);
+      b.appendChild(h("div", { class: "toolbar" }, h("button", { class: "btn small", onclick: function () { r.aguerri.push({ id: uid("ag"), nom: "", desc: "", type: "stat", stat: "vigMax", n: 1, max: 1 }); rerender(); } }, "+ leçon"),
+        h("button", { class: "btn small", onclick: function () { r.aguerri = []; rerender(); } }, "Revenir à la liste par défaut")));
+      b.appendChild(h("span", { class: "hint", text: "Les caractéristiques de base (Force, Habileté, Sagesse) font bouger tous tes seuils de test : à réserver, avec « Max » à 1." }));
+    }
     main.appendChild(b);
     var pub = UI.view === "publier";
     if (!pub) {
