@@ -181,6 +181,35 @@ button { cursor: pointer; }
 .aguerri .label { color: var(--or, #c9a45a); margin: 0 0 4px; }
 .aguerri .titre-ag { margin: 4px 0 8px; font-family: var(--police-recit); font-size: 19px; }
 .aguerri .choix button small { color: var(--texte-doux); }
+.epreuve .consigne { margin: 0 0 12px; font-family: var(--police-recit); font-size: 18px; color: var(--texte-doux); }
+.epreuve .consigne p { margin: 0 0 6px; }
+.ligne-j.tension .j i { background-color: var(--or, #c9a45a); }
+.ligne-j.tension.bas .j i { background-color: var(--sang-clair); }
+.goupilles { display: flex; gap: 10px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+.goup { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 58px; }
+.goup .tige { position: relative; width: 18px; height: 70px; background: #000; box-shadow: 0 0 0 2px var(--trait); overflow: hidden; }
+.goup .tige i { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: var(--trait); transition: height .25s steps(4); }
+.goup.raide .tige i { background: var(--or, #c9a45a); height: 45%; }
+.goup.lache .tige i { background: var(--texte-doux); opacity: .5; }
+.goup.fixe .tige i { background: var(--ivoire); height: 100%; }
+.goup small { font-size: 13px; color: var(--texte-doux); }
+.goup em { font-style: normal; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--texte-doux); }
+.goup.raide em { color: var(--or, #c9a45a); }
+.goup.fixe em { color: var(--ivoire); }
+.actions .paire { display: flex; gap: 6px; }
+.actions .paire button { flex: 1; min-width: 0; }
+.piste { display: flex; gap: 6px; margin: 10px 0 14px; flex-wrap: wrap; }
+.piste .case { width: 34px; height: 34px; display: grid; place-items: center; background: #000; box-shadow: 0 0 0 2px var(--trait); color: var(--texte-doux); font-size: 14px; }
+.piste .case.fait { color: var(--trait); }
+.piste .case.toi { color: var(--ivoire); box-shadow: 0 0 0 2px var(--ivoire); }
+.piste .case.but { color: var(--or, #c9a45a); }
+.anneaux { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 14px 0; }
+.anneau { display: grid; grid-template-columns: auto minmax(96px, auto) auto; align-items: center; gap: 6px; padding: 10px; background: #000; box-shadow: 0 0 0 2px var(--trait); }
+.anneau b { text-align: center; font-size: 17px; color: var(--ivoire); }
+.anneau small { grid-column: 1 / -1; text-align: center; font-size: 11.5px; color: var(--texte-doux); }
+.anneau.revele { box-shadow: 0 0 0 2px var(--or, #c9a45a); }
+.anneau .b-sec { padding: 4px 10px; }
+.inscription .paroles { font-family: var(--police-recit); font-style: italic; font-size: 21px; margin-top: 6px; }
 .best-dl { margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .best-dl dt { color: var(--texte-doux); margin: 0 0 2px; }
 .best-dl dd { margin: 0; font-size: 17px; }
@@ -732,7 +761,7 @@ img, .illus { image-rendering: pixelated; }
   /* ---------- Navigation dans le livre ---------- */
   function entrer(pid, fxAvant) {
     var p = L.passages[pid];
-    P.combat = null; P.test = null; P.dial = null;
+    P.combat = null; P.test = null; P.dial = null; P.epr = null;
     if (!p) { P.cur = pid; P.horsDemo = true; UI.ecran = "demofin"; sauver(); render(); return; }
     var finTemp = P.cur && P.cur !== pid ? tempTick("passages") : [];
     if (P.lumOn && P.cur && P.cur !== pid) P.s.lum = Math.max(0, (P.s.lum || 0) - 1);
@@ -743,7 +772,7 @@ img, .illus { image-rendering: pixelated; }
       P.lus++;
     }
     P.vus[pid] = true;
-    if (p.debutActe) { var snap = clone(P); snap.save = null; snap.combat = null; snap.test = null; snap.dial = null; P.save = snap; }
+    if (p.debutActe) { var snap = clone(P); snap.save = null; snap.combat = null; snap.test = null; snap.dial = null; snap.epr = null; P.save = snap; }
     var is = p.issue || {};
     if (is.type === "combat") P.combat = nouveauCombat(is);
     if (is.type === "fin") { UI.ecran = "fin"; noterFin(pid); }
@@ -765,7 +794,7 @@ img, .illus { image-rendering: pixelated; }
     });
   }
   function toutesFins() { return Object.keys(L.passages).filter(function (k) { return (L.passages[k].issue || {}).type === "fin"; }); }
-  function reprendreActe() { UI.fragNouv = []; var sv = P.save, morts = P.morts; P = clone(sv); P.save = sv; P.morts = morts; P.combat = null; P.test = null; P.dial = null; var p = L.passages[P.cur]; if (p && (p.issue || {}).type === "combat") P.combat = nouveauCombat(p.issue); P.fx = ["Tu reprends au début de l'acte."]; UI.ecran = "jeu"; sauver(); render(); window.scrollTo(0, 0); }
+  function reprendreActe() { UI.fragNouv = []; var sv = P.save, morts = P.morts; P = clone(sv); P.save = sv; P.morts = morts; P.combat = null; P.test = null; P.dial = null; P.epr = null; var p = L.passages[P.cur]; if (p && (p.issue || {}).type === "combat") P.combat = nouveauCombat(p.issue); P.fx = ["Tu reprends au début de l'acte."]; UI.ecran = "jeu"; sauver(); render(); window.scrollTo(0, 0); }
 
   /* ---------- Combat ---------- */
   function ennemi(id) { return L.ennemis[id] || null; }
@@ -1041,6 +1070,7 @@ img, .illus { image-rendering: pixelated; }
     else if (UI.modal === "menu") calque.appendChild(modalMenu());
     else if (UI.modal === "bestiaire") calque.appendChild(modalBestiaire());
     else if (UI.ecran === "jeu" && P && P.dial) calque.appendChild(fenetreDialogue());
+    else if (UI.ecran === "jeu" && P && P.epr) calque.appendChild(fenetreEpreuve());
     else if (UI.ecran === "jeu" && P && P.combat && !P.combat.manque && (P.combat.engage || (P.combat.journal || []).length)) calque.appendChild(fenetreCombat());
     var focus = calque.querySelector("[data-focus]") || app.querySelector("[data-focus]");
     if (focus) focus.focus({ preventScroll: true });
@@ -1217,6 +1247,11 @@ img, .illus { image-rendering: pixelated; }
       });
       if (!n && is.type === "choix") nav.appendChild(h("p", { class: "vide", text: "Aucun chemin ne s'ouvre à toi ici." }));
       a.appendChild(nav);
+    } else if (is.type === "epreuve") {
+      var ge = EPR[is.genre || "crochetage"] || EPR.crochetage, manque = is.genre === "crochetage" && is.objet && is.objetRequis && !P.inv[is.objet];
+      a.appendChild(h("div", { class: "engager parler" }, h("button", { class: "b-prim", "data-focus": true, disabled: manque ? "disabled" : null, onclick: ouvrirEpreuve }, genre(is.bouton || ge.bouton)),
+        manque ? h("span", { class: "label", text: "Il te faudrait : " + ((L.objets[is.objet] || {}).nom || "?") }) : is.genre === "crochetage" && is.objet && !P.inv[is.objet] ? h("span", { class: "label", text: "Sans " + ((L.objets[is.objet] || {}).nom || "outil") + " : une épingle de fortune (tension −2)" }) : null));
+      if (manque || is.abandon) a.appendChild(h("nav", { class: "choix" }, h("button", { onclick: function () { aller(is.abandon || is.echec, null, true); } }, genre(is.renoncerTxt || "Renoncer"))));
     } else if (is.type === "test") {
       var val = eff(is.stat || "hab") + (+is.modif || 0), t = P.test;
       var box = h("section", { class: "test", "aria-label": "Test de " + STATS[is.stat] });
@@ -1435,6 +1470,182 @@ img, .illus { image-rendering: pixelated; }
     corps.appendChild(j);
     return h("div", { class: "voile" }, h("section", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-label": "Conversation avec " + (q.nom || "PNJ") },
       h("header", null, h("h2", { class: "titre-f", text: q.nom || "Conversation" }), h("span", { class: "label", text: m.rencontres > 1 ? "Rencontre n° " + m.rencontres : "Première rencontre" })), corps));
+  }
+
+  /* ---------- Épreuves : crochetage, infiltration, cadran, inscription ---------- */
+  var EPR = { crochetage: { titre: "La serrure", bouton: "Crocheter la serrure" }, infiltration: { titre: "Infiltration", bouton: "Se faufiler" }, cadran: { titre: "Le cadran", bouton: "Examiner le cadran" }, mot: { titre: "L'inscription", bouton: "Lire l'inscription" } };
+  var GARDE = { veille: "Il regarde dans ta direction", detourne: "Il regarde ailleurs", somnole: "Il somnole" };
+  function eprIs() { return (L.passages[P.cur] || {}).issue || {}; }
+  function symboles(is) { return String(is.symboles || "Crâne, Lune, Œil, Serpent, Couronne").split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
+  function cycleGarde(is) { var l = String(is.cycle || "veille, detourne, veille, somnole").split(",").map(function (k) { k = k.trim().toLowerCase(); return k.indexOf("dort") >= 0 || k.indexOf("somn") >= 0 ? "somnole" : k.indexOf("detour") >= 0 || k.indexOf("détour") >= 0 || k.indexOf("ailleurs") >= 0 ? "detourne" : "veille"; }); return l.length ? l : ["veille"]; }
+  function gardeTour(e, is) {
+    var cy = cycleGarde(is); e.it = is.aleatoire ? cy[rnd(cy.length) - 1] : cy[e.idx % cy.length]; e.idx++;
+    e.vu = !is.voile || talent() === "pisteur"; e.observe = false;
+    e.dit = pick(lines(is["ph_" + e.it])) || GARDE[e.it] + ".";
+    e.voileTxt = pick(lines(is.voile_txt)) || "Tu ne distingues pas où porte son regard.";
+  }
+  function ouvrirEpreuve() {
+    var is = eprIs(), g = is.genre || "crochetage", e = { genre: g, journal: [], fini: null };
+    if (g === "crochetage") {
+      var n = Math.max(2, Math.min(6, +is.goupilles || 4)), o = []; for (var i = 0; i < n; i++) o.push(i);
+      for (var k = n - 1; k > 0; k--) { var j = rnd(k + 1) - 1, t = o[k]; o[k] = o[j]; o[j] = t; }
+      e.ordre = o; e.fixees = 0; e.sondes = {}; e.nbSondes = 0;
+      e.tension = e.tensionMax = Math.max(1, (+is.tension || 3) + Math.floor((eff("hab") - 10) / 2) - (is.objet && !P.inv[is.objet] ? 2 : 0));
+      if (talent() === "traitre") { e.sondes[o[0]] = "raide"; e.journal.unshift("Tes doigts de Malandrin sentent tout de suite la goupille qui résiste."); }
+    } else if (g === "infiltration") { e.pos = 0; e.dist = Math.max(2, +is.distance || 5); e.idx = 0; e.patience = e.patienceMax = Math.max(1, +is.patience || 4); gardeTour(e, is); }
+    else if (g === "cadran") { e.anneaux = (is.solution || []).map(function () { return 0; }); e.essais = Math.max(1, +is.essais || 3); e.examine = false; e.revele = {}; }
+    else if (g === "mot") { e.essais = Math.max(1, +is.essais || 3); }
+    P.epr = e; sauver(); render();
+  }
+  function finEpreuve(e, ok, txt) { e.fini = ok ? "ok" : "ko"; e.finTxt = txt || ""; }
+  function actEpreuve(a, arg) {
+    var e = P.epr, is = eprIs(), J = [];
+    function d(r, ok) { return '<span class="dé ' + (ok ? "ok" : "ko") + '">' + r + "</span>"; }
+    function test(t, lbl) { var r = rnd(20), ok = r <= t; J.push(d(r, ok) + lbl + " (" + r + (ok ? " ≤ " : " &gt; ") + t + ")"); return ok; }
+    if (a === "renoncer") { P.epr = null; aller(is.abandon || is.echec, null, true); return; }
+    if (e.genre === "crochetage") {
+      var nom = "goupille " + (arg + 1);
+      if (a === "sonder") {
+        var raide = e.ordre[e.fixees] === arg; e.sondes[arg] = raide ? "raide" : "lache"; e.nbSondes++;
+        J.push("Tu sondes la " + nom + " : " + (raide ? "<b>elle résiste</b>. C'est elle." : "elle est lâche. Pas encore."));
+        if (is.lumiere !== false && P.lumOn && e.nbSondes % 2 === 0) {
+          P.s.lum = Math.max(0, (P.s.lum || 0) - 1); J.push('<span class="ko">le temps passe : −1 Lumière</span>');
+          var sec = secoursLumiere(); if (sec) J.push(esc(sec));
+          if ((P.s.lum || 0) <= 0) { e.journal.unshift(J.join(" ")); P.epr = null; mourir("noir"); return; }
+        }
+      } else if (a === "pousser") {
+        if (e.ordre[e.fixees] === arg) { e.fixees++; e.sondes = {}; J.push('<span class="ok">Clic. La ' + nom + " se fixe.</span>"); if (e.fixees >= e.ordre.length) finEpreuve(e, true, '<span class="ok">Le pêne glisse. La serrure cède.</span>'); }
+        else {
+          e.tension--; J.push('<span class="ko">La ' + nom + " ne bouge pas ; la tension retombe.</span>");
+          if (e.tension <= 0) {
+            var casse = "";
+            if (is.objet && is.casse && P.inv[is.objet]) { casse = " " + esc(appliquer([{ type: "retirer", val: is.objet, n: 1 }]).join(", ")); }
+            finEpreuve(e, false, '<span class="ko">Ton crochet cède avec un claquement sec.' + casse + "</span>");
+          }
+        }
+      }
+    } else if (e.genre === "infiltration") {
+      var it = e.it, nomG = is.garde || "Le garde";
+      if (a === "observer") { e.observe = true; if (test(eff("sag"), "Tu observes " + esc(nomG.toLowerCase()))) { e.vu = true; J.push("Tu lis son attitude : " + GARDE[it].toLowerCase() + "."); } else J.push("Tu ne lis rien."); e.journal.unshift(J.join(" ")); sauver(); render(); return; }
+      if (a === "cacher") { e.patience--; J.push("Tu te fais tout petit dans l'ombre."); }
+      else if (a === "avancer") {
+        if (it === "veille") { finEpreuve(e, false, '<span class="ko">' + esc(nomG) + " t'a vu !</span>"); }
+        else { e.pos++; J.push('<span class="ok">Tu avances d\'un pas.</span>'); }
+      } else if (a === "courir") {
+        if (it === "veille") finEpreuve(e, false, '<span class="ko">' + esc(nomG) + " t'a vu !</span>");
+        else if (it === "somnole" || test(eff("hab"), "Tu cours sans bruit")) { e.pos = Math.min(e.dist, e.pos + 2); J.push('<span class="ok">Deux pas, d\'un souffle.</span>'); }
+        else finEpreuve(e, false, '<span class="ko">Une pierre roule sous ton pied. ' + esc(nomG) + " se retourne !</span>");
+      }
+      if (!e.fini && e.pos >= e.dist) finEpreuve(e, true, '<span class="ok">Tu es passé·e sans être vu·e.</span>');
+      if (!e.fini) gardeTour(e, is);
+      e.journal.unshift("<b>" + (GARDE[it] || "") + "</b> · " + J.join(" "));
+      if (e.fini && e.finTxt) e.journal.unshift(e.finTxt);
+      sauver(); render(); return;
+    } else if (e.genre === "cadran") {
+      var sy = symboles(is), sol = is.solution || [];
+      if (a === "tourner") { e.anneaux[arg.i] = (e.anneaux[arg.i] + arg.d + sy.length) % sy.length; sauver(); render(); return; }
+      if (a === "examiner") {
+        e.examine = true;
+        if (test(eff("sag"), "Tu examines les gravures")) { var cach = sol.map(function (x, i) { return i; }).filter(function (i) { return !e.revele[i]; }); if (cach.length) { var ri = cach[rnd(cach.length) - 1]; e.revele[ri] = true; J.push("L'usure de la pierre trahit l'anneau " + (ri + 1) + " : <b>" + esc(sol[ri]) + "</b>."); } }
+        else J.push("Les gravures ne te disent rien.");
+      } else if (a === "valider") {
+        var bon = sol.every(function (x, i) { return sy[e.anneaux[i]] === x; });
+        if (bon) finEpreuve(e, true, '<span class="ok">Un grondement sourd : le mécanisme s\'enclenche.</span>');
+        else {
+          e.essais--; var just = sol.filter(function (x, i) { return sy[e.anneaux[i]] === x; }).length;
+          J.push('<span class="ko">Rien ne se passe.</span>' + (is.indiceJustes ? " " + just + " anneau" + (just > 1 ? "x" : "") + " à sa place." : ""));
+          if (is.piege) { var pg = roll(parseDice(is.piege)); P.s.vig = Math.max(0, P.s.vig - pg); J.push('<span class="ko">Une aiguille jaillit : −' + pg + " Vigueur</span>"); if (P.s.vig <= 0) { P.epr = null; mourir(); return; } }
+          if (e.essais <= 0) finEpreuve(e, false, '<span class="ko">Le mécanisme se bloque pour de bon.</span>');
+        }
+      }
+    } else if (e.genre === "mot") {
+      if (a === "dire") {
+        var m = L.mots[arg] || {};
+        J.push("Tu prononces le <b>" + esc(m.nom || "?") + "</b>.");
+        if (arg === is.motSol) finEpreuve(e, true, '<span class="ok">Les lettres s\'embrasent. Le passage s\'ouvre.</span>');
+        else {
+          e.essais--; var u = +is.usure; if (isNaN(u)) u = 1;
+          if (u > 0) { P.usure += u; J.push('<span class="ko">Le Mot te revient comme une gifle : +' + u + " Usure</span>"); }
+          if (e.essais <= 0) finEpreuve(e, false, '<span class="ko">Les lettres s\'éteignent. L\'inscription ne répondra plus.</span>');
+        }
+      }
+    }
+    if (J.length) e.journal.unshift(J.join(" "));
+    if (e.fini && e.finTxt) e.journal.unshift(e.finTxt);
+    sauver(); render();
+  }
+  function fenetreEpreuve() {
+    var e = P.epr, is = eprIs(), g = e.genre, corps = h("div", { class: "corps combat epreuve" }), gauche = h("div"), acts = h("div", { class: "actions" });
+    function b(a, arg, l, sub, cls, dis) { acts.appendChild(h("button", { class: cls || null, disabled: dis ? "disabled" : null, onclick: function () { actEpreuve(a, arg); } }, h("b", { text: l }), sub ? h("small", { text: sub }) : null)); }
+    if (is.consigne) gauche.appendChild(h("div", { class: "consigne", html: riche(genre(is.consigne)) }));
+    if (g === "crochetage") {
+      gauche.appendChild(h("div", { class: "ligne-j tension" + (e.tension <= 1 ? " bas" : "") }, h("span", { class: "t", text: "Tension" }), h("span", { class: "j" }, h("i", { style: "width:" + Math.round(100 * e.tension / e.tensionMax) + "%" })), h("b", { text: e.tension + " / " + e.tensionMax })));
+      var row = h("div", { class: "goupilles" });
+      e.ordre.forEach(function (x, i) {
+        var fixe = e.ordre.indexOf(i) < e.fixees, so = e.sondes[i];
+        row.appendChild(h("div", { class: "goup" + (fixe ? " fixe" : so === "raide" ? " raide" : so === "lache" ? " lache" : "") },
+          h("span", { class: "tige" }, h("i")), h("small", { text: String(i + 1) }),
+          h("em", { text: fixe ? "fixée" : so === "raide" ? "résiste" : so === "lache" ? "lâche" : "?" })));
+      });
+      gauche.appendChild(row);
+      if (!e.fini) {
+        gauche.appendChild(h("p", { class: "label zone", text: "Sonder ne casse rien, mais le temps passe" + (is.lumiere !== false && P.lumOn ? " (−1 Lumière tous les deux sondages)" : "") + ". Pousser la mauvaise goupille use ton crochet." }));
+        e.ordre.forEach(function (x, i) {
+          if (e.ordre.indexOf(i) < e.fixees) return;
+          var grp = h("div", { class: "paire" });
+          grp.appendChild(h("button", { class: "obs", disabled: e.sondes[i] ? "disabled" : null, onclick: function () { actEpreuve("sonder", i); } }, h("b", { text: "Sonder " + (i + 1) })));
+          grp.appendChild(h("button", { onclick: function () { actEpreuve("pousser", i); } }, h("b", { text: "Pousser " + (i + 1) })));
+          acts.appendChild(grp);
+        });
+      }
+    } else if (g === "infiltration") {
+      var piste = h("div", { class: "piste", "aria-label": "Progression : " + e.pos + " sur " + e.dist });
+      for (var i = 0; i <= e.dist; i++) piste.appendChild(h("span", { class: "case" + (i === e.pos ? " toi" : i < e.pos ? " fait" : "") + (i === e.dist ? " but" : ""), text: i === e.pos ? "▲" : i === e.dist ? "◆" : "·" }));
+      gauche.appendChild(piste);
+      gauche.appendChild(h("div", { class: "ligne-j tension" + (e.patience <= 1 ? " bas" : "") }, h("span", { class: "t", text: "Patience" }), h("span", { class: "j" }, h("i", { style: "width:" + Math.round(100 * e.patience / e.patienceMax) + "%" })), h("b", { text: e.patience + " / " + e.patienceMax })));
+      gauche.appendChild(h("div", { class: "intention" }, h("span", { class: "label", text: (is.garde || "Le garde") + (e.vu ? " · " + GARDE[e.it].toLowerCase() : " · son regard est incertain") }), h("p", { text: genre(e.vu ? e.dit : e.voileTxt) })));
+      if (!e.fini) {
+        b("avancer", null, "Avancer", "+1 pas · repéré s'il regarde vers toi");
+        b("courir", null, "Courir", "+2 pas · Habileté " + eff("hab") + " ou moins, sauf s'il dort");
+        b("cacher", null, "Se cacher", e.patience > 0 ? "sûr, mais tu n'avances pas · −1 patience" : "tu ne tiens plus en place", null, e.patience <= 0);
+        if (is.voile && talent() !== "pisteur") b("observer", null, "Observer", e.observe ? "déjà tenté" : "Sagesse · " + eff("sag") + " ou moins", "obs", e.observe || e.vu);
+      }
+    } else if (g === "cadran") {
+      var sy = symboles(is), sol = is.solution || [], an = h("div", { class: "anneaux" });
+      sol.forEach(function (x, i) {
+        an.appendChild(h("div", { class: "anneau" + (e.revele[i] ? " revele" : "") },
+          e.fini ? null : h("button", { class: "b-sec", "aria-label": "Tourner l'anneau " + (i + 1) + " vers la gauche", onclick: function () { actEpreuve("tourner", { i: i, d: -1 }); } }, "◀"),
+          h("b", { text: sy[e.anneaux[i]] || "?" }),
+          e.fini ? null : h("button", { class: "b-sec", "aria-label": "Tourner l'anneau " + (i + 1) + " vers la droite", onclick: function () { actEpreuve("tourner", { i: i, d: 1 }); } }, "▶"),
+          h("small", { text: "anneau " + (i + 1) + (e.revele[i] ? " · " + sol[i] : "") })));
+      });
+      gauche.appendChild(an);
+      gauche.appendChild(h("p", { class: "label zone", text: "Essais restants : " + e.essais + (is.piege ? " · un mauvais essai déclenche un piège" : "") }));
+      if (!e.fini) {
+        b("valider", null, is.validerTxt || "Abaisser le levier", "valider la combinaison");
+        if (is.examen !== false) b("examiner", null, "Examiner les gravures", e.examine ? "déjà fait" : "Sagesse · " + eff("sag") + " ou moins", "obs", e.examine);
+      }
+    } else if (g === "mot") {
+      gauche.appendChild(h("div", { class: "intention inscription" }, h("span", { class: "label", text: "Gravé dans la pierre" }), h("div", { class: "paroles", html: riche(genre(is.inscription || "…")) })));
+      gauche.appendChild(h("p", { class: "label zone", text: "Essais restants : " + e.essais }));
+      if (!e.fini) {
+        P.mots.forEach(function (mid) { var m = L.mots[mid]; if (m) b("dire", mid, m.nom, "prononcer ce Mot", "mag"); });
+        if (!P.mots.length) gauche.appendChild(h("p", { class: "vide", text: "Tu ne connais aucun Mot à prononcer." }));
+      }
+    }
+    if (e.fini) gauche.appendChild(h("div", { class: "victoire" }, h("p", { class: e.fini === "ok" ? "ok" : "ko", html: e.finTxt || "" }),
+      h("div", null, h("button", { class: "b-prim", "data-focus": true, onclick: function () { var ok = e.fini === "ok"; P.epr = null; aller(ok ? is.succes : is.echec, null, true); } }, "Continuer"))));
+    else {
+      gauche.appendChild(acts);
+      if (is.abandon || is.renoncer) gauche.appendChild(h("div", { style: "margin-top:10px" }, h("button", { class: "b-sec", onclick: function () { actEpreuve("renoncer"); } }, "Renoncer")));
+    }
+    corps.appendChild(gauche);
+    var j = h("aside", { class: "journal", "aria-live": "polite" }, h("p", { class: "label", text: "Journal" }));
+    if (!e.journal.length) j.appendChild(h("p", { class: "vide", text: "Rien encore." }));
+    var ol = h("ol"); e.journal.forEach(function (l) { ol.appendChild(h("li", { html: l })); }); j.appendChild(ol);
+    corps.appendChild(j);
+    return h("div", { class: "voile" }, h("section", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-label": (EPR[g] || {}).titre || "Épreuve" },
+      h("header", null, h("h2", { class: "titre-f", text: is.titreEpr || (EPR[g] || {}).titre || "Épreuve" }), h("span", { class: "label", text: is.abandon || is.renoncer ? "Tu peux renoncer" : "" })), corps));
   }
 
   /* ---------- Fenêtres ---------- */

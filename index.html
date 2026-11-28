@@ -782,7 +782,7 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
     var box = h("div", { class: "sec" });
     box.appendChild(h("div", { class: "sec-h" }, h("h3", { text: "Ce passage se termine par" })));
     var seg = h("div", { class: "seg", role: "group", "aria-label": "Type d'issue" });
-    [["choix", "Des choix"], ["dialogue", "Un dialogue"], ["test", "Un test"], ["combat", "Un combat"], ["fin", "Une fin"]].forEach(function (o) {
+    [["choix", "Des choix"], ["dialogue", "Un dialogue"], ["test", "Un test"], ["epreuve", "Une épreuve"], ["combat", "Un combat"], ["fin", "Une fin"]].forEach(function (o) {
       seg.appendChild(h("button", { "aria-pressed": is.type === o[0] ? "true" : "false", onclick: function () {
         if (is.type === o[0]) return;
         is.type = o[0];
@@ -832,6 +832,52 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
         box.appendChild(card);
       });
       box.appendChild(h("div", null, h("button", { class: "btn", onclick: function () { is.choix.push({ texte: "", cible: "", cond: [], effets: [] }); rerender(); } }, "+ Ajouter un choix")));
+    } else if (is.type === "epreuve") {
+      var g = is.genre || "crochetage";
+      function num(k, lbl, def, w) { return h("label", { class: "f inline" }, lbl, h("input", { type: "number", value: is[k] == null ? def : is[k], style: "width:" + (w || 70) + "px", oninput: function (e) { is[k] = +e.target.value; touch(); } })); }
+      function txt(k, lbl, ph, area) { return h("label", { class: "f grow" }, lbl, h(area ? "textarea" : "input", { type: area ? null : "text", value: is[k] || "", placeholder: ph || "", oninput: function (e) { is[k] = e.target.value; touch(); } })); }
+      function chk(k, lbl, def) { return h("label", { class: "f inline" }, h("input", { type: "checkbox", checked: is[k] == null ? !!def : !!is[k], onchange: function (e) { is[k] = e.target.checked; rerender(); } }), lbl); }
+      var card = h("div", { class: "card" });
+      card.appendChild(h("div", { class: "row" },
+        h("label", { class: "f" }, "Type d'épreuve", selectEl([["crochetage", "Crochetage (les goupilles)"], ["infiltration", "Infiltration (passer un garde)"], ["cadran", "Cadran à symboles"], ["mot", "Inscription : prononcer le bon Mot"]], g, function (v) { is.genre = v; touch(); rerender(); })),
+        txt("bouton", "Texte du bouton (facultatif)", { crochetage: "Crocheter la serrure", infiltration: "Se faufiler", cadran: "Examiner le cadran", mot: "Lire l'inscription" }[g]),
+        txt("titreEpr", "Titre de la fenêtre (facultatif)", { crochetage: "La serrure", infiltration: "Infiltration", cadran: "Le cadran", mot: "L'inscription" }[g])));
+      card.appendChild(txt("consigne", "Consigne affichée en haut de la fenêtre (facultatif)", "ex. : Une serrure de cellule, grosse comme le poing.", true));
+      if (g === "crochetage") {
+        card.appendChild(h("div", { class: "row" }, num("goupilles", "Goupilles (2 à 6)", 4), num("tension", "Tension de base", 3),
+          h("label", { class: "f" }, "Outil", selectEl(catOpts("objets", "— aucun —"), is.objet || "", function (v) { is.objet = v; touch(); rerender(); }))));
+        if (is.objet) card.appendChild(h("div", { class: "row" }, chk("objetRequis", "Outil obligatoire (sinon : épingle de fortune, tension −2)"), chk("casse", "L'outil casse en cas d'échec (retiré du sac)")));
+        card.appendChild(chk("lumiere", "Sonder coûte du temps : −1 Lumière tous les deux sondages (si la lanterne est allumée)", true));
+        card.appendChild(h("span", { class: "hint", text: "Les goupilles se lèvent dans un ordre caché. Sonder dit si une goupille « résiste » (c'est la bonne) ; Pousser la bonne la fixe, une mauvaise fait perdre 1 de tension. Tension = base + (Habileté − 10) ÷ 2. Le Malandrin (Coup en traître) sent la première goupille." }));
+      } else if (g === "infiltration") {
+        card.appendChild(h("div", { class: "row" }, txt("garde", "Qui surveille", "Le garde"), num("distance", "Distance (pas)", 5), num("patience", "Patience (fois où l'on peut se cacher)", 4)));
+        card.appendChild(txt("cycle", "Cycle du regard (veille, detourne, somnole, séparés par des virgules)", "veille, detourne, veille, somnole"));
+        card.appendChild(h("div", { class: "row" }, chk("aleatoire", "Imprévisible (ordre au hasard)"), chk("voile", "Regard voilé (Observer pour le lire)")));
+        card.appendChild(h("div", { class: "row" }, txt("ph_veille", "Phrases : il regarde vers toi", "", true), txt("ph_detourne", "Phrases : il regarde ailleurs", "", true), txt("ph_somnole", "Phrases : il somnole", "", true)));
+        if (is.voile) card.appendChild(txt("voile_txt", "Phrases quand son regard est voilé", "", true));
+        card.appendChild(h("span", { class: "hint", text: "Avancer (+1) ou courir (+2, test d'Habileté sauf s'il dort) pendant qu'il regarde vers le joueur = repéré (échec). Se cacher est sûr mais use la patience : à zéro, il faut bouger. Observer ne coûte pas de tour. Pour un repérage qui mène au combat, mets un passage de combat en échec." }));
+      } else if (g === "cadran") {
+        is.solution = is.solution || ["", "", ""];
+        card.appendChild(txt("symboles", "Symboles gravés sur chaque anneau (séparés par des virgules)", "Crâne, Lune, Œil, Serpent, Couronne"));
+        var sy = String(is.symboles || "Crâne, Lune, Œil, Serpent, Couronne").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        var solRow = h("div", { class: "mini-row" }, h("span", { class: "hint", text: "Solution :" }));
+        is.solution.forEach(function (v, i) { solRow.appendChild(selectEl([["", "anneau " + (i + 1) + " : ?"]].concat(sy.map(function (x) { return [x, x]; })), v, function (nv) { is.solution[i] = nv; touch(); })); });
+        if (is.solution.length < 5) solRow.appendChild(h("button", { class: "btn small", onclick: function () { is.solution.push(""); rerender(); } }, "+ anneau"));
+        if (is.solution.length > 2) solRow.appendChild(h("button", { class: "btn small danger", onclick: function () { is.solution.pop(); rerender(); } }, "− anneau"));
+        card.appendChild(solRow);
+        card.appendChild(h("div", { class: "row" }, num("essais", "Essais", 3), txt("piege", "Piège à chaque erreur (dés, facultatif)", "ex. : 1d4"), txt("validerTxt", "Geste pour valider", "Abaisser le levier")));
+        card.appendChild(h("div", { class: "row" }, chk("examen", "« Examiner les gravures » (Sagesse : révèle un anneau)", true), chk("indiceJustes", "Après une erreur, dire combien d'anneaux sont justes")));
+        card.appendChild(h("span", { class: "hint", text: "Cache la solution dans ton texte : une information, un fragment, une gravure dans un autre passage. Le joueur attentif la trouve ; les autres tentent leur chance." }));
+      } else if (g === "mot") {
+        card.appendChild(txt("inscription", "L'inscription", "ex. : Celui qui ____ les morts passera.", true));
+        card.appendChild(h("div", { class: "row" }, h("label", { class: "f" }, "Le bon Mot", selectEl(catOpts("mots", "— choisir —"), is.motSol || "", function (v) { is.motSol = v; touch(); })), num("essais", "Essais", 3), num("usure", "Usure par erreur", 1)));
+        card.appendChild(h("span", { class: "hint", text: "Le joueur choisit parmi les Mots qu'il connaît. S'il ne connaît pas le bon, il ne peut qu'échouer ou renoncer : pense à une issue de secours." }));
+      }
+      card.appendChild(targetPicker(is, "succes", touch, rerender, "Réussite →"));
+      card.appendChild(targetPicker(is, "echec", touch, rerender, "Échec →"));
+      card.appendChild(targetPicker(is, "abandon", touch, rerender, "Renoncer →"));
+      card.appendChild(h("span", { class: "hint", text: "Laisse « Renoncer » vide si le joueur ne peut pas s'en détourner une fois l'épreuve commencée." }));
+      box.appendChild(card);
     } else if (is.type === "test") {
       box.appendChild(h("div", { class: "card" },
         h("div", { class: "row" },
@@ -1213,6 +1259,10 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
       });
       if (!shown && is.type === "choix") page.appendChild(h("p", { class: "ko", text: "Impasse : aucun choix possible ici." }));
     } else if (is.type === "dialogue") {
+    } else if (is.type === "epreuve") {
+      var GE = { crochetage: "Crochetage", infiltration: "Infiltration", cadran: "Cadran", mot: "Inscription" };
+      page.appendChild(h("div", { class: "sec" }, h("p", { class: "hint", text: "Épreuve : " + (GE[is.genre || "crochetage"] || "?") + ". L'aperçu la simule : essaie-la pour de vrai dans le jeu exporté." }),
+        h("div", { class: "toolbar" }, is.succes ? h("button", { class: "pv-choice", onclick: function () { go(is.succes); } }, "→ Réussite") : null, is.echec ? h("button", { class: "pv-choice", onclick: function () { go(is.echec); } }, "→ Échec") : null, is.abandon ? h("button", { class: "pv-choice", onclick: function () { go(is.abandon); } }, "→ Renoncer") : null)));
     } else if (is.type === "test") {
       var val = eff(is.stat || "hab") + (+is.modif || 0);
       var tb = h("div", { class: "sec" });
@@ -1599,6 +1649,7 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
       var is = p.issue || {};
       if (is.type === "choix") (is.choix || []).forEach(function (c) { link(p.id, c.cible, "choix", genre(c.texte || "", "m"), (c.cond || []).length > 0); });
       if (is.type === "test") { link(p.id, is.succes, "ok", "réussite"); link(p.id, is.echec, "ko", "échec"); }
+      if (is.type === "epreuve") { link(p.id, is.succes, "ok", "réussite"); link(p.id, is.echec, "ko", "échec"); if (is.abandon) link(p.id, is.abandon, "choix", "renoncer"); }
       if (is.type === "combat") link(p.id, is.victoire, "ok", "victoire");
       if (is.type === "combat" && is.fuite) link(p.id, is.fuite, "ko", "fuite");
       if (is.type === "dialogue") {
@@ -1711,7 +1762,7 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
   function edges(p) {
     var is = p.issue || {}, out = [];
     if (is.type === "choix") (is.choix || []).forEach(function (c) { if (c.cible) out.push(c.cible); });
-    if (is.type === "test") { if (is.succes) out.push(is.succes); if (is.echec) out.push(is.echec); }
+    if (is.type === "test" || is.type === "epreuve") { if (is.succes) out.push(is.succes); if (is.echec) out.push(is.echec); if (is.abandon) out.push(is.abandon); }
     if (is.type === "combat" && is.victoire) out.push(is.victoire);
     if (is.type === "combat" && is.fuite) out.push(is.fuite);
     if (is.type === "dialogue") {
@@ -1763,6 +1814,14 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
           else if (!D.passages[c.cible]) add("erreur", p, "Le choix " + (i + 1) + " mène à un passage supprimé.");
           if (!String(c.texte || "").trim()) add("attention", p, "Le choix " + (i + 1) + " n'a pas de texte.");
         });
+      } else if (is.type === "epreuve") {
+        if (!is.succes || !D.passages[is.succes]) add("erreur", p, "L'épreuve n'a pas de passage pour la réussite.");
+        if (!is.echec || !D.passages[is.echec]) add("erreur", p, "L'épreuve n'a pas de passage pour l'échec.");
+        if (is.abandon && !D.passages[is.abandon]) add("erreur", p, "« Renoncer » mène à un passage supprimé.");
+        if (is.genre === "cadran") { var sy2 = String(is.symboles || "Crâne, Lune, Œil, Serpent, Couronne").split(",").map(function (x) { return x.trim(); }); if (!(is.solution || []).length || (is.solution || []).some(function (x) { return !x || sy2.indexOf(x) < 0; })) add("erreur", p, "Cadran : la solution est incomplète ou utilise un symbole absent de la liste."); }
+        if (is.genre === "mot") { if (!is.motSol || !D.mots[is.motSol]) add("erreur", p, "Inscription : aucun bon Mot choisi."); else if (!given.mots[is.motSol]) add("erreur", p, "Inscription : le bon Mot, « " + D.mots[is.motSol].nom + " », n'est appris nulle part."); if (!is.abandon) add("attention", p, "Inscription sans « Renoncer » : un joueur qui ignore le Mot est forcé d'échouer."); }
+        if (is.genre === "crochetage" && is.objet && is.objetRequis && !given.objets[is.objet]) add("erreur", p, "Crochetage : l'outil obligatoire n'est donné nulle part.");
+        if (is.genre === "crochetage" && is.objet && is.objetRequis && !is.abandon) add("attention", p, "Crochetage à outil obligatoire : sans l'outil, le joueur ne peut que renoncer, et « Renoncer » est vide (il partira vers l'échec).");
       } else if (is.type === "test") {
         if (!is.succes || !D.passages[is.succes]) add("erreur", p, "Le test n'a pas de passage pour la réussite.");
         if (!is.echec || !D.passages[is.echec]) add("erreur", p, "Le test n'a pas de passage pour l'échec.");
@@ -2099,7 +2158,7 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
       var is = p.issue || {};
       (is.choix || []).forEach(function (c) { scan(c.cond); scan(c.effets); });
       scan(is.butin);
-      if (is.ennemi === id || is.pnj === id || (is.ennemis || []).indexOf(id) >= 0) hit = true;
+      if (is.ennemi === id || is.pnj === id || (is.ennemis || []).indexOf(id) >= 0 || (is.type === "epreuve" && (is.objet === id || is.motSol === id))) hit = true;
       if (is.type === "dialogue" && D.pnj[is.pnj] && col !== "pnj") pnjListes(D.pnj[is.pnj]).forEach(function (x) { scan(x.fx); scan(x.cond); });
       return hit;
     }).map(function (p) { return p.id; });
@@ -2386,6 +2445,7 @@ details.help code { background: var(--panel-2); border: 1px solid var(--line); b
       });
       var is = p.issue || {};
       if (is.type === "choix") (is.choix || []).forEach(function (c) { out.push("- " + genre(c.texte || "(sans texte)", g, "[Nom]") + " → " + (D.passages[c.cible] ? D.passages[c.cible].num : "?") + ((c.cond || []).length ? " *(si " + condTxt(c.cond) + ")*" : "")); });
+      if (is.type === "epreuve") out.push("- Épreuve (" + (is.genre || "crochetage") + ") : réussite → " + ((D.passages[is.succes] || {}).num || "?") + ", échec → " + ((D.passages[is.echec] || {}).num || "?") + (is.abandon ? ", renoncer → " + ((D.passages[is.abandon] || {}).num || "?") : ""));
       if (is.type === "test") out.push("- Test de " + STATS[is.stat || "hab"] + (is.modif ? " (" + is.modif + ")" : "") + " : réussite → " + ((D.passages[is.succes] || {}).num || "?") + ", échec → " + ((D.passages[is.echec] || {}).num || "?"));
       if (is.type === "combat") out.push("- Combat : " + ((is.ennemis && is.ennemis.length ? is.ennemis : [is.ennemi]).map(function (id) { return (D.ennemis[id] || {}).nom || "?"; }).join(", ")) + " ; victoire → " + ((D.passages[is.victoire] || {}).num || "?") + ((is.butin || []).length ? " ; butin : " + is.butin.length + " élément(s)" : ""));
       if (is.type === "dialogue") { out.push("- Dialogue avec " + ((D.pnj[is.pnj] || {}).nom || "?") + (is.apres ? " ; après → " + ((D.passages[is.apres] || {}).num || "?") : "")); (is.choix || []).forEach(function (c) { out.push("- " + genre(c.texte || "(sans texte)", g, "[Nom]") + " → " + (D.passages[c.cible] ? D.passages[c.cible].num : "?")); }); }
